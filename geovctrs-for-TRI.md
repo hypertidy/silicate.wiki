@@ -1,3 +1,5 @@
+## A simple prototype to take silicate/anglr to geovctrs
+
 ``` r
   library(geovctrs)
   library(vctrs)
@@ -119,3 +121,46 @@ geo_plot(triangle_TRI(TRI0(silicate::minimal_mesh)))
 ![](https://i.imgur.com/B5EeSRp.png)
 
 <sup>Created on 2020-04-20 by the [reprex package](https://reprex.tidyverse.org) (v0.3.0)</sup>
+
+
+## A fast mesh_plot for vectorized coloured triangles for geovctrs_triang
+
+```R
+
+mesh_plot.triangle <- function(x, col = NA, border = NA, ..., add = FALSE) {
+  x0 <- field(x, "x0")
+  x1 <- field(x, "x1")
+  x2 <- field(x, "x2")
+  xx  <- list(x = c(t(cbind(field(x0, "x"), field(x1, "x"), field(x2, "x")))), 
+              y = c(t(cbind(field(x0, "y"), field(x1, "y"), field(x2, "y")))), 
+              id = rep(seq_along(x), each = 3L))
+if (!add) {
+  graphics::plot.new()
+  graphics::plot.window(xlim = range(xx$x, finite = TRUE), ylim = range(xx$y, finite = TRUE),
+                        ...)
+}
+vps <- gridBase::baseViewports()
+
+grid::pushViewport(vps$inner, vps$figure, vps$plot)
+
+if (!is.na(col[1])) {
+  xx$col <- rep(col, length.out = length(x))
+}
+grid::grid.polygon(xx$x, xx$y, xx$id, gp = grid::gpar(col = border, fill = xx$col),
+                   default.units = "native")
+
+grid::popViewport(3)
+
+}
+
+
+x <- triangle_TRI(DEL0(minimal_mesh, max_area = 0.0001))
+system.time(geo_plot(x[1:100]))
+   user  system elapsed 
+   0.76    0.04    0.86 
+system.time(mesh_plot(x[order(x)], col = viridis::viridis(length(x))))
+   user  system elapsed 
+   0.13    0.11    0.24 
+
+```
+
